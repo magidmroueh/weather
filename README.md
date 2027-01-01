@@ -15,7 +15,7 @@ Frontend-only React app deployed to Vercel; a single server function keeps the G
 - **TanStack Query** for caching weather and recommendations
 - **Open-Meteo** for weather + geocoding (no key required)
 - **OpenStreetMap** for sunny seats and walks: Overpass for places and building outlines, FOSSGIS OSRM for walking routes (no key required; both are shared public servers with fair-use limits)
-- **Gemini 2.5 Flash-Lite** via a server function (key stays on the server)
+- **Gemini 2.5 Flash-Lite** via a server function (key stays on the server), with **Claude Opus 5.6** as the fallback
 - **Zod** schemas in `packages/shared` as the contract between UI, store, and server function
 
 ## Setup
@@ -44,7 +44,7 @@ The repo ships `apps/web/vercel.json` and `apps/web/api/index.mjs` — a tiny ad
 
 **Vercel dashboard settings (one-time):**
 - **Root Directory:** `apps/web`
-- **Environment Variables:** add `GEMINI_API_KEY` (production) — server-only, no `VITE_` prefix so it never reaches the browser.
+- **Environment Variables:** add `GEMINI_API_KEY` and, for the fallback, `ANTHROPIC_API_KEY` (production) — server-only, no `VITE_` prefix so they never reach the browser.
 
 Everything else (install / build / output / function config / rewrites) is encoded in `apps/web/vercel.json` and runs from the monorepo root via `cd ../..`, so Bun installs the entire workspace and Turbo builds `@weather/shared` before `@weather/web`.
 

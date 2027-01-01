@@ -11,6 +11,7 @@ import {
   buildUserPrompt,
   responseSchema,
 } from '~/features/recommendation/prompts';
+import { generateWithClaude } from './claude';
 
 const MODEL_CHAIN = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'] as const;
 
@@ -39,53 +40,54 @@ async function generate(
   return text;
 }
 
+async function generateWithGemini(apiKey: string, data: RecommendationRequest): Promise<unknown> {
+  const ai = new GoogleGenAI({ apiKey });
+  let lastError: unknown;
+  for (const model of MODEL_CHAIN) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return JSON.parse(await generate(ai, model, data));
+      } catch (err) {
+        lastError = err;
+        if (!isTransient(err)) throw err;
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 600));
+      }
+    }
+  }
+  throw lastError;
+}
+
+function toResponse(output: unknown): RecommendationResponse {
+  return RecommendationResponseSchema.parse({
+    ...(output as object),
+    generatedAt: new Date().toISOString(),
+  });
+}
+
 export const recommend = createServerFn({ method: 'POST' })
   .validator((data: unknown) => RecommendationRequestSchema.parse(data))
   .handler(async ({ data }): Promise<RecommendationResponse> => {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      throw new Error('GEMINI_API_KEY is not set on the server.');
+    const geminiKey = process.env.GEMINI_API_KEY;
+    const anthropicKey = process.env.ANTHROPIC_API_KEY;
+    if (!geminiKey && !anthropicKey) {
+      throw new Error('Set GEMINI_API_KEY or ANTHROPIC_API_KEY on the server.');
     }
 
-    const ai = new GoogleGenAI({ apiKey });
-
-    let text: string | undefined;
-    let lastError: unknown;
-    outer: for (const model of MODEL_CHAIN) {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          text = await generate(ai, model, data);
-          break outer;
-        } catch (err) {
-          lastError = err;
-          if (!isTransient(err)) throw err;
-          if (attempt === 0) await new Promise((r) => setTimeout(r, 600));
+    if (geminiKey) {
+      try {
+        return toResponse(await generateWithGemini(geminiKey, data));
+      } catch (err) {
+        console.error('Gemini recommendation failed:', err);
+        if (!anthropicKey) {
+          throw new Error('Outfit suggestions are temporarily unavailable.');
         }
       }
     }
 
-    if (!text) {
-      throw new Error(
-        `Gemini is temporarily unavailable. ${
-          lastError instanceof Error ? lastError.message : ''
-        }`.trim(),
-      );
-    }
-
-    let parsed: unknown;
     try {
-      parsed = JSON.parse(text);
-    } catch {
-      throw new Error('Gemini response was not valid JSON.');
+      return toResponse(await generateWithClaude(anthropicKey!, data));
+    } catch (err) {
+      console.error('Claude recommendation failed:', err);
+      throw new Error('Outfit suggestions are temporarily unavailable.');
     }
-
-    const results =
-      parsed && typeof parsed === 'object' && 'results' in parsed
-        ? (parsed as { results: unknown }).results
-        : [];
-
-    return RecommendationResponseSchema.parse({
-      generatedAt: new Date().toISOString(),
-      results,
-    });
   });
