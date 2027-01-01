@@ -14,6 +14,7 @@ Frontend-only React app deployed to Vercel; a single server function keeps the G
 - **Zustand** (localStorage-backed) for family + preferences
 - **TanStack Query** for caching weather and recommendations
 - **Open-Meteo** for weather + geocoding (no key required)
+- **OpenStreetMap** for sunny seats and walks: Overpass for places and building outlines, FOSSGIS OSRM for walking routes (no key required; both are shared public servers with fair-use limits)
 - **Gemini 2.5 Flash-Lite** via a server function (key stays on the server)
 - **Zod** schemas in `packages/shared` as the contract between UI, store, and server function
 

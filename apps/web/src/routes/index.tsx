@@ -9,6 +9,7 @@ import { WeatherCardSkeleton, CardSkeleton } from '~/components/loading-skeleton
 import { MemberTabs } from '~/components/member-tabs';
 import { OutfitCard } from '~/components/outfit-card';
 import { PetCard } from '~/components/pet-card';
+import { OutdoorsCards } from '~/components/outdoors-cards';
 import { AppHeader } from '~/components/app-header';
 import { SettingsPanel } from '~/components/settings-panel';
 import { Button } from '~/components/ui/button';
@@ -125,6 +126,8 @@ function HomeRoute() {
                   onRetry={() => recommendationQuery.refetch()}
                 />
               )}
+
+              {location && <OutdoorsCards location={location} units={units} />}
             </>
           )}
         </>
