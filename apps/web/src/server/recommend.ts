@@ -15,6 +15,9 @@ import { generateWithClaude } from './claude';
 
 const MODEL_CHAIN = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'] as const;
 
+/** Across all Gemini attempts; leaves Claude (40 s) room within the 60 s function limit. */
+const GEMINI_BUDGET_MS = 15_000;
+
 function isTransient(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
   return /\b(503|429|500|502|504|UNAVAILABLE|RESOURCE_EXHAUSTED|overload)/i.test(msg);
@@ -24,6 +27,7 @@ async function generate(
   ai: GoogleGenAI,
   model: string,
   data: RecommendationRequest,
+  abortSignal: AbortSignal,
 ): Promise<string> {
   const response = await ai.models.generateContent({
     model,
@@ -33,6 +37,7 @@ async function generate(
       responseMimeType: 'application/json',
       responseSchema,
       temperature: 0.6,
+      abortSignal,
     },
   });
   const text = response.text;
@@ -42,14 +47,15 @@ async function generate(
 
 async function generateWithGemini(apiKey: string, data: RecommendationRequest): Promise<unknown> {
   const ai = new GoogleGenAI({ apiKey });
+  const signal = AbortSignal.timeout(GEMINI_BUDGET_MS);
   let lastError: unknown;
   for (const model of MODEL_CHAIN) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        return JSON.parse(await generate(ai, model, data));
+        return JSON.parse(await generate(ai, model, data, signal));
       } catch (err) {
         lastError = err;
-        if (!isTransient(err)) throw err;
+        if (signal.aborted || !isTransient(err)) throw err;
         if (attempt === 0) await new Promise((r) => setTimeout(r, 600));
       }
     }
