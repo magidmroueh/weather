@@ -9,5 +9,13 @@
       "maxDuration": 30
     }
   },
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "weather-six-pi-99.vercel.app" }],
+      "destination": "https://weather.magidmroueh.com/$1",
+      "permanent": false
+    }
+  ],
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
 }

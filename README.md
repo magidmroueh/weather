@@ -1,6 +1,6 @@
 # Weather
 
-[Open the live Weather app](https://weather-six-pi-99.vercel.app)
+[Open the live Weather app](https://weather.magidmroueh.com)
 
 A friendly, cartoon-styled, mobile-first web app that gives daily outfit suggestions to your whole family — including walk-readiness advice for pets — based on local weather.
 
@@ -55,6 +55,8 @@ bunx vercel link          # first time — picks a Hobby project, root = apps/we
 bunx vercel env add GEMINI_API_KEY production
 bunx vercel --prod
 ```
+
+The public `vercel.app` address redirects to the custom domain because the OpenStreetMap Overpass server rejects requests from `*.vercel.app`. For the same reason, sunny seats and walks can be slow or fail on preview deployments.
 
 ## Structure
 
