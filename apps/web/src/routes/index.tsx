@@ -110,6 +110,8 @@ function HomeRoute() {
               )}
               {weather && <WeatherCard weather={weather} units={units} />}
 
+              {location && <OutdoorsCards location={location} units={units} />}
+
               <MemberTabs
                 members={members}
                 activeId={activeMember?.id ?? null}
@@ -126,8 +128,6 @@ function HomeRoute() {
                   onRetry={() => recommendationQuery.refetch()}
                 />
               )}
-
-              {location && <OutdoorsCards location={location} units={units} />}
             </>
           )}
         </>
